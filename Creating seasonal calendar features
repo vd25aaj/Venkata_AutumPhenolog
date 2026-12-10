@@ -1,0 +1,63 @@
+feature_data = analysis_data.copy()
+
+# Account for leap years when representing the annual cycle
+days_in_year = np.where(
+    feature_data.index.is_leap_year,
+    366,
+    365
+)
+
+annual_position = (
+    feature_data["doy"].to_numpy() - 1
+) / days_in_year
+
+feature_data["doy_sin"] = np.sin(
+    2 * np.pi * annual_position
+)
+
+feature_data["doy_cos"] = np.cos(
+    2 * np.pi * annual_position
+)
+
+# Record unavailable colour inputs without filling them yet
+for column in colour_features:
+    feature_data[f"{column}_missing"] = (
+        feature_data[column].isna().astype("int8")
+    )
+
+# Preserve the supervisor's original feature set
+BASELINE_FEATURES = INPUT_FEATURES.copy()
+
+# Compare this alternative representation later using training/validation data
+SEASONAL_FEATURES = (
+    colour_features
+    + ["doy_sin", "doy_cos"]
+    + [f"{column}_missing" for column in colour_features]
+)
+
+# Identify observed targets; retain all dates in feature_data
+feature_data["target_observed"] = feature_data[TARGET].notna()
+
+print("Baseline inputs:", BASELINE_FEATURES)
+print("Seasonal inputs:", SEASONAL_FEATURES)
+print("Daily timeline rows:", len(feature_data))
+print(
+    "Observed target days:",
+    int(feature_data["target_observed"].sum())
+)
+
+display(
+    feature_data[
+        BASELINE_FEATURES
+        + ["doy_sin", "doy_cos", TARGET, "target_observed"]
+    ].head()
+)
+
+assert feature_data.index.is_unique
+assert feature_data.index.is_monotonic_increasing
+assert feature_data.index.to_series().diff().dropna().eq(
+    pd.Timedelta(days=1)
+).all()
+assert feature_data[["doy_sin", "doy_cos"]].notna().all().all()
+
+print("Calendar and feature checks passed.")
