@@ -1,0 +1,42 @@
+models = {}
+training_times = {}
+validation_predictions = {}
+
+# Original five same-day inputs
+rf_model = RandomForestRegressor(
+    n_estimators=100,
+    random_state=SEED,
+    n_jobs=-1
+)
+
+start_time = perf_counter()
+
+rf_model.fit(
+    X_train[:, -1, :],
+    y_train
+)
+
+training_times["Random Forest"] = perf_counter() - start_time
+
+models["Random Forest"] = rf_model
+
+validation_predictions["Random Forest"] = rf_model.predict(
+    X_val[:, -1, :]
+)
+
+print(
+    "Random Forest training time:",
+    round(training_times["Random Forest"], 2),
+    "seconds"
+)
+
+print(
+    "Validation MAE:",
+    round(
+        mean_absolute_error(
+            y_val,
+            validation_predictions["Random Forest"]
+        ),
+        5
+    )
+)
